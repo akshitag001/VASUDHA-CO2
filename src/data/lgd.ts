@@ -238,27 +238,43 @@ export interface SearchHit {
   hasProfile: boolean
 }
 
-export function searchVillages(query: string, limit = 20): SearchHit[] {
-  const q = query.trim().toLowerCase()
-  if (q.length < 2) return []
-  const hits: SearchHit[] = []
-  for (const state of states) {
-    for (const district of state.districts) {
-      for (const block of district.blocks) {
-        for (const gp of block.gramPanchayats) {
-          const hay = `${gp.name} ${gp.nameHi ?? ''} ${block.name} ${district.name} ${state.name}`.toLowerCase()
-          if (hay.includes(q)) {
-            hits.push({
-              lgdCode: gp.lgdCode,
-              label: `${gp.name} — ${block.name}, ${district.name}, ${state.name}`,
-              labelHi: `${gp.nameHi ?? gp.name} — ${block.nameHi ?? block.name}, ${district.nameHi ?? district.name}, ${state.nameHi ?? state.name}`,
-              hasProfile: Boolean(gp.profileId),
-            })
-            if (hits.length >= limit) return hits
-          }
-        }
-      }
+function searchText(value: string) {
+  return value.normalize('NFKD').toLowerCase()
+    .replace(/ँ/gu, 'ं').replace(/[़\u200c\u200d]/gu, '')
+    .replace(/[०-९]/gu, digit => String(digit.charCodeAt(0) - 0x966))
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
+}
+
+const directory = states.flatMap(state => state.districts.flatMap(district =>
+  district.blocks.flatMap(block => block.gramPanchayats.map(gp => {
+    const places = [gp, block, district, state]
+    const hit: SearchHit = {
+      lgdCode: gp.lgdCode,
+      label: `${gp.name} — ${block.name}, ${district.name}, ${state.name}`,
+      labelHi: `${gp.nameHi ?? gp.name} — ${block.nameHi ?? block.name}, ${district.nameHi ?? district.name}, ${state.nameHi ?? state.name}`,
+      hasProfile: Boolean(gp.profileId),
     }
-  }
-  return hits
+    return {
+      hit, names: [gp.name, gp.nameHi ?? gp.name].map(searchText),
+      searchable: searchText(places.flatMap(place => [place.name, place.nameHi ?? '']).join(' ') + ' ' + gp.lgdCode),
+    }
+  }))
+))
+
+// Spoken searches often include the level of government and a polite command.
+// Keep the place-name tokens, including both scripts in a mixed-language query.
+const directoryWords = new Set(searchText(
+  'गाँव ग्राम पंचायत जिला जिले ब्लॉक राज्य में का के की को से और मुझे हमारा मेरा है हैं चाहिए दिखाओ दिखाएं दिखाइए बताओ खोजें खोजो खोजिए ढूँढो ढूँढें ढूँढिए खोजना तलाश करो करें कृपया ' +
+  'gaon gaonv ganv gaav gram panchayat jila zila jile zile ka ki ke mein me ko hai mujhe khojo khojen dhundo dikhao ' +
+  'search find for show me village villages panchayats district block in'
+).split(' '))
+
+export function searchVillages(query: string, limit = 20): SearchHit[] {
+  const q = searchText(query)
+  if (q.length < 2 || limit <= 0) return []
+  const keywords = q.split(' ').filter(word => !directoryWords.has(word))
+  const words = keywords.length ? keywords : q.split(' ')
+  return directory.filter(row => words.every(word => row.searchable.includes(word)))
+    .sort((a, b) => Number(b.names.includes(q)) - Number(a.names.includes(q)))
+    .slice(0, limit).map(row => row.hit)
 }

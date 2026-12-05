@@ -1,7 +1,10 @@
 {
+  "functions": {
+    "api/*.js": { "supportsCancellation": true, "maxDuration": 35 }
+  },
   "rewrites": [
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!api/|assets/).*)",
       "destination": "/index.html"
     }
   ],

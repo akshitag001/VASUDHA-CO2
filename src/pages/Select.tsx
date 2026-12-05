@@ -1,18 +1,26 @@
 import { useId, useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { searchVillages, states } from '../data/lgd'
 import type { TKey } from '../i18n'
 import { useApp } from '../state/AppState'
 import type { DemoId } from '../state/store'
 import { LangSwitch } from '../ui/Layout'
 import { Art, Logo, Parallax, Sketch } from '../ui/motion'
+import VillageVoiceSearch from '../assistant/VillageVoiceSearch'
 
 const STATE_OPTIONS = ['Madhya Pradesh', 'Gujarat', 'Chhattisgarh', 'Jharkhand', 'Odisha', 'Rajasthan', 'Maharashtra', 'Karnataka', 'Other']
 
 export default function Select() {
   const { t, lang, selectVillage, startCustom, loadDemo } = useApp()
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const q = searchParams.get('q') ?? ''
+  function setQ(query: string) {
+    const next = new URLSearchParams(searchParams)
+    if (query) next.set('q', query)
+    else next.delete('q')
+    setSearchParams(next, { replace: true, preventScrollReset: true })
+  }
   const [st, setSt] = useState('')
   const [di, setDi] = useState('')
   const [bl, setBl] = useState('')
@@ -84,6 +92,7 @@ export default function Select() {
             autoComplete="off"
             aria-describedby={`${ids.q}-r`}
           />
+          <VillageVoiceSearch key={JSON.stringify([lang, q])} onTranscript={setQ} />
           <div id={`${ids.q}-r`} aria-live="polite">
             {q.trim().length >= 2 && hits.length === 0 && (
               <div className="flex items-center gap-4 mt-3">

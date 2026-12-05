@@ -304,6 +304,8 @@ Rather than giving users false certainty, VASUDHA CO₂ computes a composite **D
 
 ## 💻 Run it Locally
 
+To enable village-aware text and voice chat in English, Hindi and Gujarati, follow the [Ask Vasudha setup guide](docs/ask-vasudha.md).
+
 ### Prerequisites
 - [Node.js](https://nodejs.org/) version **20.0.0** or higher
 - `npm` or `pnpm`
