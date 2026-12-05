@@ -20,6 +20,19 @@ const Assumptions = lazy(() => import('./pages/Assumptions'))
 const DataSources = lazy(() => import('./pages/DataSources'))
 const Guide = lazy(() => import('./pages/Guide'))
 const About = lazy(() => import('./pages/About'))
+const AskVasudha = lazy(() => import('./assistant/AskVasudha'))
+
+function VillageAssistant() {
+  const { village } = useApp()
+  const identity = JSON.stringify(village ? [village.id, village.name, village.district, village.state] : [])
+  return (
+    <ErrorBoundary fallback={() => null}>
+      <Suspense fallback={null}>
+        <AskVasudha key={identity} />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
 
 // Page-wide scroll motion: parallax offset, progress bar, reveal-on-scroll.
 function Motion() {
@@ -108,6 +121,7 @@ export default function App() {
             <Route path="/manual" element={<Navigate to="/guide" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          <VillageAssistant />
         </AppProvider>
       </BrowserRouter>
     </ErrorBoundary>
